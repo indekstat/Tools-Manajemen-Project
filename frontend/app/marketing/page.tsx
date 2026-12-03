@@ -3,6 +3,7 @@ import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { fetchWithAuth, formatCurrencySmart } from '../../lib/api';
 import { confirmDialog, notify } from '../../lib/notify';
+import { type KolomExcel, unduhExcel } from '../../lib/exportExcel';
 import DetailModal from '../../components/DetailModal';
 import SearchableSelect from '../../components/SearchableSelect';
 import ClickableText from '../../components/ClickableText';
@@ -29,6 +30,7 @@ function MarketingContent() {
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [drilldownModal, setDrilldownModal] = useState<{ title: string; subtitle?: string; projects: any[] } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterTahapan, setFilterTahapan] = useState<string>('ALL');
@@ -302,6 +304,51 @@ const getTahapanRank = (key: string) => {
       return matchStatus && matchTahapan && matchQuery;
     });
   }, [rawBiddingProjects, filterStatus, filterTahapan, searchQuery]);
+
+  // Export Excel: mengikuti tab aktif serta pencarian dan filter yang sedang dipakai (apa yang tampil di tabel).
+  const handleExportExcel = async () => {
+    const isBidding = activeTab === 'bidding';
+    const rows = isBidding ? filteredBiddingProjects : filteredPlProjects;
+    if (rows.length === 0) {
+      notify('error', 'Tidak ada data untuk diekspor');
+      return;
+    }
+    const umum: KolomExcel<any>[] = [
+      { header: 'No.', width: 6, value: (_p, i) => i + 1 },
+      { header: 'Nama Pekerjaan', width: 50, value: (p) => p.nama_pekerjaan || '' },
+      { header: 'Pemberi Kerja', width: 32, value: (p) => p.pemberi_kerja || '' },
+      { header: 'Satuan Kerja', width: 32, value: (p) => p.satuan_kerja || '' },
+      { header: 'Nilai (Rp)', width: 18, format: '#,##0', value: (p) => Number(p.nilai_project_deal || p.nilai_kontrak || 0) },
+      { header: 'Lokasi', width: 20, value: (p) => p.lokasi || 'Pusat' },
+      { header: 'Kategori', width: 10, value: (p) => p.kategori_project || 'Gov' },
+      { header: 'Metode', width: 18, value: (p) => p.metode_pekerjaan || '' },
+      { header: 'Jenis Pekerjaan', width: 22, value: (p) => p.jenis_pekerjaan || '' },
+    ];
+    const kolom: KolomExcel<any>[] = isBidding
+      ? [
+          ...umum,
+          { header: 'Prioritas', width: 12, value: (p) => p.prioritas || 'Priority' },
+          { header: 'PIC', width: 20, value: (p) => p.pic_bidding || '' },
+          { header: 'Tahapan Bidding', width: 22, value: (p) => getProjectTahapan(p) },
+          { header: 'Status Bidding', width: 16, value: (p) => p.status_project || 'Ongoing' },
+          { header: 'Peringkat', width: 12, value: (p) => p.peringkat || '-' },
+        ]
+      : [
+          ...umum,
+          { header: 'PIC', width: 20, value: (p) => p.pic_bidding || '' },
+          { header: 'Status Bidding', width: 16, value: (p) => p.status_project || 'Ongoing' },
+        ];
+    setExporting(true);
+    try {
+      const berkas = await unduhExcel(isBidding ? 'Daftar Bidding' : 'Daftar PL', kolom, rows);
+      notify('success', `${rows.length} baris diekspor ke ${berkas}`);
+    } catch (e) {
+      console.error(e);
+      notify('error', 'Gagal membuat file Excel');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const groupedBiddingProjects = useMemo(() => {
     if (groupBy === 'none') {
@@ -909,7 +956,19 @@ const getTahapanRank = (key: string) => {
                 </span>
               </div>
 
-              <FreezeToggle freeze={freeze} toggle={toggleFreeze} />
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={handleExportExcel}
+                  disabled={exporting}
+                  title="Unduh tabel yang sedang tampil (sesuai pencarian dan filter) sebagai file Excel"
+                  style={{ whiteSpace: 'nowrap' }}
+                >
+                  {exporting ? 'Menyiapkan…' : '⬇ Export Excel'}
+                </button>
+                <FreezeToggle freeze={freeze} toggle={toggleFreeze} />
+              </div>
             </div>
 
             {activeTab === 'bidding' ? (

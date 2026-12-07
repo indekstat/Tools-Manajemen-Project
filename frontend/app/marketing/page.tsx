@@ -332,6 +332,17 @@ const getTahapanRank = (key: string) => {
           { header: 'Tahapan Bidding', width: 22, value: (p) => getProjectTahapan(p) },
           { header: 'Status Bidding', width: 16, value: (p) => p.status_project || 'Ongoing' },
           { header: 'Peringkat', width: 12, value: (p) => p.peringkat || '-' },
+          {
+            // Keterangan per tahapan dari detail, satu baris per tahapan: "Nama Tahapan: catatan".
+            header: 'Keterangan',
+            width: 60,
+            wrap: true,
+            value: (p) =>
+              (p.bidding_stages || [])
+                .filter((st: any) => (st.keterangan || '').trim())
+                .map((st: any) => `${st.nama_tahapan}: ${st.keterangan.trim()}`)
+                .join('\n'),
+          },
         ]
       : [
           ...umum,

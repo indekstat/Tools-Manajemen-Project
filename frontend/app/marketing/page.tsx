@@ -323,6 +323,7 @@ const getTahapanRank = (key: string) => {
       { header: 'Kategori', width: 10, value: (p) => p.kategori_project || 'Gov' },
       { header: 'Metode', width: 18, value: (p) => p.metode_pekerjaan || '' },
       { header: 'Jenis Pekerjaan', width: 22, value: (p) => p.jenis_pekerjaan || '' },
+      { header: 'Keterangan Tender', width: 50, wrap: true, value: (p) => p.keterangan_tender || '' },
     ];
     const kolom: KolomExcel<any>[] = isBidding
       ? [
@@ -334,7 +335,7 @@ const getTahapanRank = (key: string) => {
           { header: 'Peringkat', width: 12, value: (p) => p.peringkat || '-' },
           {
             // Keterangan per tahapan dari detail, satu baris per tahapan: "Nama Tahapan: catatan".
-            header: 'Keterangan',
+            header: 'Keterangan Tahapan',
             width: 60,
             wrap: true,
             value: (p) =>
@@ -1250,6 +1251,12 @@ const getTahapanRank = (key: string) => {
                                                         + Tambah Tahapan Custom
                                                       </button>
                                                     </div>
+
+                                                    {p.keterangan_tender && (
+                                                      <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem', color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                                                        <strong style={{ color: '#1e293b' }}>Keterangan Tender: </strong>{p.keterangan_tender}
+                                                      </div>
+                                                    )}
 
                                                     <div className="table-container" style={{ margin: 0, boxShadow: 'none', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                                                       <table style={{ background: '#ffffff', margin: 0 }}>
